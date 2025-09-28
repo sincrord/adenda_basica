@@ -48,4 +48,22 @@ class AccountMove(models.Model):
             ], limit=1)
 
             if not existing_addenda:
-                addenda_attachment
+                addenda_attachment = self.env['ir.attachment'].create({
+                    'name': addenda_name,
+                    'type': 'binary',
+                    'datas': base64.encodebytes(new_xml.encode('utf-8')),
+                    'res_model': invoice._name,
+                    'res_id': invoice.id,
+                    'mimetype': 'application/xml',
+                })
+            else:
+                addenda_attachment = existing_addenda
+                addenda_attachment.datas = base64.encodebytes(new_xml.encode('utf-8'))
+
+            # ACCIÓN PARA FORZAR DESCARGA
+            download_url = '/web/content/%s?download=true' % addenda_attachment.id
+            return {
+                'type': 'ir.actions.act_url',
+                'url': download_url,
+                'target': 'self',
+            }
